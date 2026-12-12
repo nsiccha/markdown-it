@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "prepared_at": "2026-12-12T21:39:34Z",
+  "line": {
+    "repo": "nsiccha/markdown-it",
+    "ref": "dogfood",
+    "sha": "2a5c7ac948a237f7026354f757a8ed734f5139c2"
+  },
+  "upstream": {
+    "repo": "markdown-it/markdown-it",
+    "ref": "master",
+    "sha": "63ec56af172ee98653a40c8418d1af4446cb0d3e"
+  },
+  "problems": [
+    {
+      "id": "entities-9",
+      "title": "Use entities 9 in markdown-it",
+      "summary": "The manifest and lockfile constrain the entity decoder to an earlier major version. The update allows the parser to run with entities 9.",
+      "role": "fix",
+      "upstream_refs": [],
+      "draft": {
+        "title": "Allow `entities` 9",
+        "body": "## Problem\n\nmarkdown-it 15.0.3 depends on `\"entities\": \"^8.1.0\"`. `entities` 9.0.0 was published on 29 October 2026, so a project whose other dependencies have moved to `entities` 9 gets a second, nested copy of 8.x for markdown-it.\n\n## Proposed change\n\nWiden the dependency to `^9.0.0` (or `^8.1.0 || ^9.0.0` if you prefer to keep 8 installable) and refresh the lockfile.\n\nmarkdown-it imports one function from the package, `decodeHTMLStrict`, in `src/common/utils.ts` and `src/rules_inline/entity.ts`. The breaking changes listed in the [9.0.0 release notes](https://github.com/fb55/entities/releases/tag/v9.0.0) concern the streaming decoder classes, the removed decode-tree exports, the output of the encoders, `escapeAttribute`, and the removed `getCodePoint` export. The notes state that the synchronous decoding functions are unchanged, and `engines` is the same as in 8.x (`node >=20.19.0`).\n\nWhat was checked: on current `master` with `entities` 9.0.0 installed, the unit tests and the CommonMark examples pass (311 tests, 0 failures). Not checked: the benchmarks, and whether the bundled CJS and browser builds change in size.\n\n## Why this belongs in core\n\nIt is a change to the package's own dependency range; a plugin cannot make it.\n\nThe change is in [this commit](https://github.com/nsiccha/markdown-it/commit/7aac5d6a78110b515e29138e97ff949aa94fcdd6), in case it is useful once the proposal is accepted.\n",
+        "prepared_at": "2026-12-12T21:13:22Z"
+      },
+      "fix": {
+        "originals": [
+          "7aac5d6a78110b515e29138e97ff949aa94fcdd6"
+        ],
+        "commits": []
+      },
+      "depends_on": [],
+      "requires": [],
+      "validation": [
+        {
+          "base": "2a5c7ac948a237f7026354f757a8ed734f5139c2",
+          "tests": [
+            "Unit tests",
+            "CommonMark examples"
+          ],
+          "result": "passed",
+          "detail": "311 tests passed along with the CommonMark suite using entities 9."
+        }
+      ]
+    }
+  ]
+}
