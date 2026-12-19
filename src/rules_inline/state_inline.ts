@@ -1,5 +1,5 @@
 import Token from '../token.ts'
-import { isWhiteSpace, isPunctCharCode, isMdAsciiPunct } from '../common/utils.ts'
+import { isWhiteSpace, isPunctCharCode } from '../common/utils.ts'
 import type MarkdownIt from '../markdownit.ts'
 import type { Delimiter, Env } from '../types.ts'
 
@@ -37,9 +37,12 @@ class StateInline {
   backticks: Record<number, number> = {}
   backticksScanned = false
 
-  // Set when html comment / PI / declaration / CDATA has no terminator,
-  // to skip further scans of these constructs
-  skipHtmlSpecial = false
+  // Last occurrence of each HTML terminator. src.length until the first
+  // failed search, -1 if the terminator is absent.
+  declare htmlCommentEnd: number
+  declare htmlCdataEnd: number
+  declare htmlPiEnd: number
+  declare htmlDeclarationEnd: number
 
   // Counter used to disable inline linkify-it execution
   // inside <a> and markdown links
@@ -61,7 +64,11 @@ class StateInline {
     this.tokens = outTokens
     this.tokens_meta = Array(outTokens.length)
 
-    this.posMax = this.src.length
+    this.posMax = src.length
+    this.htmlCommentEnd = src.length
+    this.htmlCdataEnd = src.length
+    this.htmlPiEnd = src.length
+    this.htmlDeclarationEnd = src.length
   }
 
   // Flush pending text
@@ -160,8 +167,8 @@ class StateInline {
       nextChar = 0xFFFD
     }
 
-    const isLastPunctChar = isMdAsciiPunct(lastChar) || isPunctCharCode(lastChar)
-    const isNextPunctChar = isMdAsciiPunct(nextChar) || isPunctCharCode(nextChar)
+    const isLastPunctChar = isPunctCharCode(lastChar)
+    const isNextPunctChar = isPunctCharCode(nextChar)
 
     const isLastWhiteSpace = isWhiteSpace(lastChar)
     const isNextWhiteSpace = isWhiteSpace(nextChar)

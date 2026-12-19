@@ -193,6 +193,7 @@ function isPunctChar (ch: string) {
 
 /** Checks whether a Unicode code point is punctuation or a symbol. */
 function isPunctCharCode (code: number) {
+  if (code < 0x80) return isMdAsciiPunct(code)
   return isPunctChar(fromCodePoint(code))
 }
 
@@ -251,7 +252,7 @@ function isMdAsciiPunct (ch: number) {
 function normalizeReference (str: string) {
   // Trim and collapse whitespace
   //
-  str = str.trim().replace(/\s+/g, ' ')
+  str = asciiTrim(str).replace(/[ \t\n\r]+/g, ' ')
 
   // .toLowerCase().toUpperCase() should get rid of all differences
   // between letter variants.

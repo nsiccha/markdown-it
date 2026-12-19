@@ -248,6 +248,32 @@ describe('Misc', function () {
     assert.deepEqual(Object.keys(env.references), ['A'.repeat(999)])
   })
 
+  it('Should share the reference budget across links, images and paragraphs', function () {
+    const md = markdownit()
+    // Each [a] costs 49999 characters, leaving room for exactly one [b].
+    const title = 'x'.repeat(49997)
+    const src = `[a]: /a "${title}"\n[b]: /b\n\n[![a]][a]\n\n[a] ![a] [b] [b]`
+
+    assert.strictEqual(md.render(src).replaceAll(title, '...'),
+      '<p><a href="/a" title="..."><img src="/a" alt="a" title="..."></a></p>\n' +
+      '<p>[a] ![a] <a href="/b">b</a> [b]</p>\n')
+  })
+
+  it('Should initialize the reference budget once per core parse', function () {
+    const md = markdownit()
+    const env = { references: { A: { href: '/a' } } }
+    const tokens = []
+
+    md.inline.parse('[a]', md, env, tokens)
+    assert.strictEqual(tokens[0].type, 'link_open')
+    assert.strictEqual(env.referenceBudget, undefined)
+
+    md.parseInline('[a]'.padEnd(120000, 'x'), env)
+    assert.strictEqual(env.referenceBudget, 119998)
+    md.parseInline('[a]', env)
+    assert.strictEqual(env.referenceBudget, 99998)
+  })
+
   it('Should require whitespace before reference title continued on next line', function () {
     const md = markdownit()
 
@@ -255,6 +281,18 @@ describe('Misc', function () {
       '<ul>\n<li>[ref]: &lt;url&gt;&quot;open\nclose&quot;</li>\n</ul>\n')
     assert.strictEqual(md.render('[ref]: <url> "open\nclose"\n\n[ref]'),
       '<p><a href="url" title="open\nclose">ref</a></p>\n')
+  })
+
+  it('Should share the budget for autocompleted cells across tables', function () {
+    const md = markdownit()
+    const src = 'a|b\n-|-\nx\n\na|b\n-|-\ny|z|extra\nw'
+    const tokens = []
+
+    md.block.parse(src, md, { tableCellBudget: 1 }, tokens)
+
+    // The first table uses the last cell. The extra column cannot replenish it.
+    const tables = tokens.filter(t => t.type === 'table_open')
+    assert.deepEqual(tables.map(t => t.map), [[0, 3], [4, 7]])
   })
 
   it('Should replace NULL characters', function () {
