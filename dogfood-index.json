@@ -1,15 +1,15 @@
 {
   "schema": 1,
-  "prepared_at": "2026-12-12T21:39:34Z",
+  "prepared_at": "2026-12-19T21:36:46Z",
   "line": {
     "repo": "nsiccha/markdown-it",
     "ref": "dogfood",
-    "sha": "2a5c7ac948a237f7026354f757a8ed734f5139c2"
+    "sha": "0978793247178eaa683acfead6a79372305c2199"
   },
   "upstream": {
     "repo": "markdown-it/markdown-it",
     "ref": "master",
-    "sha": "63ec56af172ee98653a40c8418d1af4446cb0d3e"
+    "sha": "71a21f71b0225c3c0fd319cee53c18337c6b9ee2"
   },
   "problems": [
     {
@@ -33,13 +33,13 @@
       "requires": [],
       "validation": [
         {
-          "base": "2a5c7ac948a237f7026354f757a8ed734f5139c2",
+          "base": "0978793247178eaa683acfead6a79372305c2199",
           "tests": [
             "Unit tests",
             "CommonMark examples"
           ],
           "result": "passed",
-          "detail": "311 tests passed along with the CommonMark suite using entities 9."
+          "detail": "319 tests passed along with the CommonMark suite using entities 9."
         }
       ]
     }
