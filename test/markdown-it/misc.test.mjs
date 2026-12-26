@@ -202,6 +202,20 @@ describe('Plugins', function () {
 })
 
 describe('Misc', function () {
+  it('Should scan the text inside matched and unmatched brackets only once', function () {
+    const md = markdownit()
+    const skipToken = md.inline.skipToken
+    let scans = 0
+
+    md.inline.skipToken = function (state) {
+      if (state.src[state.pos] === 'x') scans++
+      skipToken.call(this, state)
+    }
+
+    assert.equal(md.renderInline('![[[x]]](i) [[[x'), '<img src="i" alt="[[x]]"> [[[x')
+    assert.equal(scans, 2)
+  })
+
   it('Should store reference labels in token metadata', function () {
     const md = markdownit()
     const tokens = md.parse('[text][foo bar]\n\n![alt][FOO   BAR]\n\n[Foo Bar]: /url', {})
@@ -248,6 +262,30 @@ describe('Misc', function () {
     assert.deepEqual(Object.keys(env.references), ['A'.repeat(999)])
   })
 
+  it('Should limit shortcut and collapsed reference labels to 999 code points', function () {
+    const md = markdownit()
+    const valid = '😀' + 'a'.repeat(998)
+    const tooLong = valid + ' ' // Both labels normalize to the same key.
+    const def = `\n\n[${valid}]: /url`
+
+    assert.strictEqual(md.render(`[${valid}]${def}`), `<p><a href="/url">${valid}</a></p>\n`)
+    assert.strictEqual(md.render(`[${tooLong}]${def}`), `<p>[${tooLong}]</p>\n`)
+
+    assert.strictEqual(md.render(`![${valid}][]${def}`), `<p><img src="/url" alt="${valid}"></p>\n`)
+    assert.strictEqual(md.render(`![${tooLong}][]${def}`), `<p>![${tooLong}][]</p>\n`)
+  })
+
+  it('Should block shortcut references only up to 999 code points in the second label, #1226', function () {
+    const md = markdownit()
+    const valid = '😀'.repeat(999)
+    const tooLong = 'a'.repeat(1000)
+
+    assert.strictEqual(md.render(`[foo][${valid}]\n\n[foo]: /url`),
+      `<p>[foo][${valid}]</p>\n`)
+    assert.strictEqual(md.render(`![foo][${tooLong}]\n\n[foo]: /url`),
+      `<p><img src="/url" alt="foo">[${tooLong}]</p>\n`)
+  })
+
   it('Should share the reference budget across links, images and paragraphs', function () {
     const md = markdownit()
     // Each [a] costs 49999 characters, leaving room for exactly one [b].
@@ -281,6 +319,14 @@ describe('Misc', function () {
       '<ul>\n<li>[ref]: &lt;url&gt;&quot;open\nclose&quot;</li>\n</ul>\n')
     assert.strictEqual(md.render('[ref]: <url> "open\nclose"\n\n[ref]'),
       '<p><a href="url" title="open\nclose">ref</a></p>\n')
+  })
+
+  it('Should allow disabling references and setext headings independently', function () {
+    const md = markdownit()
+    assert.strictEqual(md.disable('reference').render('[r]: /u\n---'), '<h2>[r]: /u</h2>\n')
+
+    md.enable('reference').disable('lheading')
+    assert.strictEqual(md.render('[r]:\n===\n\n[r]'), '<p><a href="===">r</a></p>\n')
   })
 
   it('Should share the budget for autocompleted cells across tables', function () {
